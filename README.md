@@ -26,10 +26,11 @@ The server listens only on this computer's loopback interface. Do not double-cli
 
 ```text
 public/              Generated static website; the only deployable directory
-assets/              Shared CSS, navigation JS and original downloaded images
+assets/              Shared CSS, navigation JS, original images and prepared photo variants
 source/site.json     Original content blocks, links, metadata and image map
 source/*.html        Unmodified original public Wix HTML, for comparison only
 scripts/capture.py   Optional owner-authorized recapture tool; requires internet
+scripts/prepare_images.py  Optional local photo-variant preparation tool
 build.py             Builds all 12 routes without third-party dependencies
 serve.py             Builds and serves a local-only, non-indexable preview
 tests/               Content, SEO, image, link and build-mode regression tests
@@ -47,21 +48,41 @@ All captured editorial text, prices, terms, testimonials and photographs are pre
 
 **Intentional functional changes:**
 
-- The contact form and its field labels are replaced by mailto/tel links. An email application/service is required. No message is sent by the website.
+- The contact form and its field labels are replaced by mailto/tel links. The contact page also offers a copy-email button when JavaScript is available, with manual copy instructions if clipboard access fails. No message is sent by the website.
 - The live feedback/comments widget becomes a feedback email link. Published testimonials remain in full. No moderation or comment database is bundled; dashboard-only data and live widget comments were not exported.
 - Wix chat is not reproduced.
 - The three Personal Training jump links now target the relevant sections.
 - No maps or social widgets load automatically; external profile/source links remain normal outbound links.
 
-The original page titles and descriptions are deliberately retained, including the About page's current "Book Online" title and existing spelling. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
+The original page titles and descriptions are deliberately retained, with one approved exception: `/ueber-mich` uses `Über mich | DJ Training` for the document, Open Graph and Twitter titles instead of the captured `Book Online`. The original metadata and HTML snapshot remain unchanged as provenance. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
 
 ## Verification
 
+GitHub Actions runs the content, preview-server, and copy-email regression tests, a normal
+static preview build, and a JavaScript syntax check on pull requests and pushes
+to `main`. The checks use Python 3.10 (the minimum supported version) and
+Python 3.15 (the current stable version), with Node.js available on the runner.
+To run the same checks locally, install Python 3.10 or later and Node.js, then:
+
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/test_copy_email.js
+python3 build.py
+node --check assets/site.js
 ```
 
-Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text (apart from the approved About title), domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+
+### Outbound link review
+
+The generated site has seven distinct HTTP(S) anchor destinations: the Facebook, Google and Wix privacy policies; the DJ Training Facebook and Instagram profiles; Adobe Stock; and Canva. The twelve `dj-training.com` canonical URLs are metadata, not outbound anchors. The captured source and HTML snapshots remain unchanged. `HREF_OVERRIDES` in `build.py` applies only these four corrections to identified source blocks:
+
+- The Facebook and Wix privacy hrefs lose the trailing period; Google uses its [German privacy policy](https://policies.google.com/privacy?hl=de) over HTTPS. The visible URLs and legal text remain unchanged.
+- The testimonial's Facebook notifications/activity URL becomes the same [public DJ Training page](https://www.facebook.com/DJTrainingFitnessStudioJuratovic/) already used in the footer, without notification or tracking parameters.
+
+On 2026-12-05, browser checks returned 404 for the three original dotted privacy URLs and 200 for the corrected policies. The Facebook page returned 200 and identified the studio; the original notification URL redirected to that page rather than the testimonial. The twelve live canonical routes returned 200. Instagram redirected to login and then returned 429, while Adobe Stock and Canva returned 403 verification challenges; their accessibility beyond those restrictions remains unverified. Such responses alone do not prove a link is broken. Shell requests were blocked by DNS in the checking environment.
+
+The rebuilt social-preview and structured-data image URLs returned 404 on the current live Wix site; those images exist in `public/`, so the live response does not establish their status after deployment.
 
 ### Browser checks
 
@@ -109,7 +130,7 @@ The local build includes `noindex,nofollow` and a `robots.txt` blocking crawling
 Also review:
 
 - Whether permissions cover rehosting all licensed images and published testimonials. Original files are included; do not assume public-domain rights.
-- Existing "Book Online" About title, typos and old testimonial references to training schedules. Any copy/SEO correction needs explicit content approval.
+- Existing typos and old testimonial references to training schedules. Any further copy/SEO correction needs explicit content approval.
 - Archive any Wix contacts, submissions or live comments needed by the business; those private records are not part of this public crawl.
 - Keep `www.dj-training.com` as the canonical host unless intentionally changing. Preserve all 12 paths, including `/ernährungscoaching`. Static hosts may normalize a path to a trailing slash; configure permanent redirects/canonical rules once a host is selected. Do not lose the old non-slash entry URLs.
 - Preserve MX, SPF, DKIM, DMARC and verification DNS records. Moving web hosting must not cancel domain registration or email service.
@@ -134,3 +155,13 @@ Upload only `public/`. The production switch enables indexing and removes the pr
 ## Asset and content provenance
 
 The baseline is the owner's public [dj-training.com](https://www.dj-training.com/) site. `source/site.json` records capture time, original URLs and original page hashes. Original JPEG photographs and social PNG icons were downloaded from the original Wix media URLs; the original favicon/logo is included as well. Served website assets are now entirely local. Existing LocalBusiness and WebSite structured data are retained, with the business image relocated to a local asset.
+
+The committed WebP variants are resized from the original JPEGs without cropping or upscaling, retain embedded color profiles, and are selected locally with `picture`/`srcset`. The original JPEG remains the fallback and the source for metadata. If an approved original photo changes, regenerate the variants and commit them alongside it:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-images.txt
+.venv/bin/python scripts/prepare_images.py
+```
+
+The preparation dependency is only needed for this maintenance step, not for `build.py`, the preview server or the tests. Pillow 13.0.0 with libwebp 1.6.0 was used for the committed files; different libwebp versions can produce different bytes. Review the rendered images and remove obsolete variants if original files or candidate widths change. Keep the responsive `sizes` in `build.py` in sync with the image layouts in `assets/site.css`.

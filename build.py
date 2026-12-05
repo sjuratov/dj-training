@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 from html import escape, unescape
@@ -16,6 +17,7 @@ SITE = json.loads((ROOT / "source" / "site.json").read_text(encoding="utf-8"))
 PAGES = {page["path"]: page for page in SITE["pages"]}
 OUTPUT = ROOT / "public"
 ORIGIN = SITE["origin"]
+TITLE_OVERRIDES = {"/ueber-mich": "Über mich | DJ Training"}
 
 THEME_SCRIPT = """(() => {
     const param = new URLSearchParams(window.location.search).get("scoutTheme");
@@ -38,6 +40,18 @@ SERVICES = [
     ("/gruppentraining", "Gruppentraining"),
     ("/ernährungscoaching", "Ernährung"),
 ]
+
+HREF_OVERRIDES = {
+    "comp-lpdwyl434": {
+        "https://www.facebook.com/privacy/policy.": "https://www.facebook.com/privacy/policy/",
+        "http://www.google.de/intl/de/policies/privacy.": "https://policies.google.com/privacy?hl=de",
+        "https://de.wix.com/about/privacy.": "https://de.wix.com/about/privacy",
+    },
+    "comp-lpdwi9ak": {
+        "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472":
+            "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+    },
+}
 
 
 def attr(value):
@@ -64,21 +78,48 @@ def heading(value, level):
     return re.sub(r"</?h[1-6]>", lambda m: f"</h{level}>" if m[0].startswith("</") else f"<h{level}>", value)
 
 
+def source_html(event):
+    value = event["html"]
+    for original, replacement in HREF_OVERRIDES.get(event["id"], {}).items():
+        value = value.replace(f'href="{attr(original)}"', f'href="{attr(replacement)}"')
+    return value
+
+
 def text(event, css="", level=None):
-    value = tidy(event["html"])
+    value = tidy(source_html(event))
     if level:
         value = heading(value, level)
     return f'<div data-source-id="{attr(event["id"])}" class="copy {attr(css)}">{value}</div>'
 
 
-def image(event, css="", eager=False):
+def derivative_widths(width):
+    return [candidate for candidate in (400, 600, 800, 1200, 1600) if candidate < width] + [width]
+
+
+def image_sizes(role, dimensions):
+    width, height = dimensions
+    ratio = width / height
+    if role == "hero":
+        return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(390 * ratio)}px), (max-width: 1100px) {math.ceil(530 * ratio)}px, {math.ceil(590 * ratio)}px"
+    if role == "about":
+        return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(420 * ratio)}px), max(min(50vw, 624px), {math.ceil(570 * ratio)}px)"
+    if role == "portrait":
+        return "(max-width: 760px) min(calc(100vw - 40px), 420px), min(50vw, 624px)"
+    return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(155 * ratio)}px), max(min(50vw, 624px), {math.ceil(220 * ratio)}px)"
+
+
+def image(event, css="", eager=False, role="cover"):
     alt = event["alt"]
     # Wix's filename-based alt values convey no useful description.
     if re.search(r"\.(?:jpg|jpeg|png)$", alt, re.I):
         alt = "Diana Juratovic im Studio" if "d256944" in event["src"] or "f1d8f5b" in event["src"] else "DJ Training Fitnessstudio"
     loading = 'fetchpriority="high" loading="eager"' if eager else 'loading="lazy" decoding="async"'
     dimensions = IMAGE_DIMENSIONS.get(event["src"], (1200, 800))
-    return f'<img class="{attr(css)}" src="{attr(event["src"])}" alt="{attr(alt)}" width="{dimensions[0]}" height="{dimensions[1]}" {loading}>'
+    srcset = ", ".join(
+        f'{event["src"][:-4]}-{width}.webp {width}w'
+        for width in derivative_widths(dimensions[0])
+    )
+    return f'<picture><source type="image/webp" srcset="{attr(srcset)}" sizes="{attr(image_sizes(role, dimensions))}"><img class="{attr(css)}" src="{attr(event["src"])}" alt="{attr(alt)}" width="{dimensions[0]}" height="{dimensions[1]}" {loading}></picture>'
 
 
 def href(value):
@@ -163,11 +204,11 @@ def home(events):
           {text(events[3], "hero-intro")}
           <div class="actions">{action(events[4])}{action(events[5], "button button-secondary")}</div>
         </div>
-        <div class="hero-photo">{image(events[0], eager=True)}<span class="photo-caption">DJ Training · Buchs AG</span></div>
+        <div class="hero-photo">{image(events[0], eager=True, role="hero")}<span class="photo-caption">DJ Training · Buchs AG</span></div>
       </section>
       <section class="manifesto wrap">{text(events[6])}</section>
       <section class="about-home wrap">
-        <div class="about-photo">{image(events[7])}</div>
+        <div class="about-photo">{image(events[7], role="about")}</div>
         <div class="about-copy">
           {text(events[8], "section-title")}
           {text(events[9], "lead")}
@@ -252,7 +293,7 @@ def nutrition(events):
 def about(events):
     return f"""
       <div class="wrap about-layout">
-        <div class="about-portrait">{image(events[3], eager=True)}</div>
+        <div class="about-portrait">{image(events[3], eager=True, role="portrait")}</div>
         <div>{text(events[2], "prose about-intro")}{text(events[4], "prose")}
           <section class="qualifications">{text(events[5], "section-title", level=2)}{text(events[6], "prose")}</section>
         </div>
@@ -262,7 +303,7 @@ def about(events):
 def testimonials(events):
     # Two blank paragraphs separate testimonials in the original document.
     groups, current, blanks = [], [], 0
-    for node in paragraphs(events[2]["html"]):
+    for node in paragraphs(source_html(events[2])):
         if not normalized(plain(node)):
             blanks += 1
             continue
@@ -299,6 +340,8 @@ def contact(events):
           {text(events[2], "contact-address")}
           <a class="contact-phone" href="tel:+41786112479">{text(events[3])}</a>
           {text(events[4], "contact-email")}
+          <button class="button button-secondary copy-email" type="button" hidden>E-Mail-Adresse kopieren</button>
+          <p class="copy-email-status" role="status" aria-live="polite"></p>
         </div>
         <section class="contact-action">
           <h2>E-Mail schreiben</h2>
@@ -332,8 +375,7 @@ def content(page):
     return hero + '<div class="wrap legal-layout">' + text(events[-1], "prose legal-prose") + "</div>"
 
 
-def social_meta(page, origin):
-    meta = page["meta"]
+def social_meta(page, origin, meta):
     keep = ("og:title", "og:description", "og:type", "og:site_name", "og:locale", "twitter:card", "twitter:title", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification")
     tags = []
     for key in keep:
@@ -378,6 +420,8 @@ def structured_data(page, origin):
 
 def layout(page, production=False, origin=ORIGIN):
     meta, path = page["meta"], page["path"]
+    if path in TITLE_OVERRIDES:
+        meta = {**meta, **dict.fromkeys(("title", "og:title", "twitter:title"), TITLE_OVERRIDES[path])}
     preview = "" if production else '<div class="preview-notice" role="region" aria-label="Lokale Vorschau">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
     canonical = origin + quote(path, safe="/")
     robots = "index,follow" if production else "noindex,nofollow"
@@ -391,7 +435,7 @@ def layout(page, production=False, origin=ORIGIN):
 <meta name="description" content="{attr(meta.get("description", ""))}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{attr(canonical)}">
-{social_meta(page, origin)}
+{social_meta(page, origin, meta)}
 {structured_data(page, origin)}
 {"".join(f'<link rel="{attr(icon["rel"])}" href="{attr(icon["href"])}" type="image/png">' for icon in page.get("icons", []))}
 <style>{THEME_CSS}</style>
