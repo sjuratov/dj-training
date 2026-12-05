@@ -299,6 +299,8 @@ def contact(events):
           {text(events[2], "contact-address")}
           <a class="contact-phone" href="tel:+41786112479">{text(events[3])}</a>
           {text(events[4], "contact-email")}
+          <button class="button button-secondary copy-email" type="button" hidden>E-Mail-Adresse kopieren</button>
+          <p class="copy-email-status" role="status" aria-live="polite"></p>
         </div>
         <section class="contact-action">
           <h2>E-Mail schreiben</h2>

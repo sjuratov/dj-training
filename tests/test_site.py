@@ -73,6 +73,28 @@ class StaticSiteTests(unittest.TestCase):
                 with self.subTest(path=path, action=event["text"].strip()):
                     self.assertTrue(matches)
 
+    def test_contact_copy_control_and_existing_actions(self):
+        output = self.documents["/kontakt"]
+        details = next(n for n in output if n.attrs.get("class") == "copy contact-email")
+        address = next(n for n in details.descendants() if n.tag == "a")
+        self.assertEqual(address.text(), build.PAGES["/kontakt"]["events"][4]["text"])
+        self.assertTrue(address.attrs["href"].startswith("mailto:"))
+        links = [n.attrs["href"] for n in output if n.tag == "a"]
+        self.assertIn("tel:+41786112479", links)
+        self.assertIn("mailto:info@dj-training.com?subject=Kontaktanfrage%20-%20DJ%20Training", links)
+        button = next(n for n in output if "copy-email" in n.attrs.get("class", "").split())
+        self.assertEqual(button.tag, "button")
+        self.assertEqual(button.attrs["type"], "button")
+        self.assertIn("hidden", button.attrs)
+        self.assertEqual(button.text(), "E-Mail-Adresse kopieren")
+        status = next(n for n in output if n.attrs.get("class") == "copy-email-status")
+        self.assertEqual(status.attrs.get("role"), "status")
+        self.assertEqual(status.attrs.get("aria-live"), "polite")
+        self.assertEqual(status.text(), "")
+        for path, document in self.documents.items():
+            if path != "/kontakt":
+                self.assertFalse(any("copy-email" in n.attrs.get("class", "").split() for n in document))
+
     def test_original_images_preserved_locally(self):
         for path, page in build.PAGES.items():
             sources = [n.attrs["src"] for n in self.documents[path] if n.tag == "img"]
