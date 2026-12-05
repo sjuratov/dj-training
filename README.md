@@ -57,12 +57,31 @@ The original page titles and descriptions are deliberately retained, including t
 
 ## Verification
 
+GitHub Actions runs the content, preview-server, and copy-email regression tests, a normal
+static preview build, and a JavaScript syntax check on pull requests and pushes
+to `main`. The checks use Python 3.10 (the minimum supported version) and
+Python 3.15 (the current stable version), with Node.js available on the runner.
+To run the same checks locally, install Python 3.10 or later and Node.js, then:
+
 ```sh
 python3 -m unittest discover -s tests -v
 node --test tests/test_copy_email.js
+python3 build.py
+node --check assets/site.js
 ```
 
 The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+
+### Outbound link review
+
+The generated site has seven distinct HTTP(S) anchor destinations: the Facebook, Google and Wix privacy policies; the DJ Training Facebook and Instagram profiles; Adobe Stock; and Canva. The twelve `dj-training.com` canonical URLs are metadata, not outbound anchors. The captured source and HTML snapshots remain unchanged. `HREF_OVERRIDES` in `build.py` applies only these four corrections to identified source blocks:
+
+- The Facebook and Wix privacy hrefs lose the trailing period; Google uses its [German privacy policy](https://policies.google.com/privacy?hl=de) over HTTPS. The visible URLs and legal text remain unchanged.
+- The testimonial's Facebook notifications/activity URL becomes the same [public DJ Training page](https://www.facebook.com/DJTrainingFitnessStudioJuratovic/) already used in the footer, without notification or tracking parameters.
+
+On 2026-12-05, browser checks returned 404 for the three original dotted privacy URLs and 200 for the corrected policies. The Facebook page returned 200 and identified the studio; the original notification URL redirected to that page rather than the testimonial. The twelve live canonical routes returned 200. Instagram redirected to login and then returned 429, while Adobe Stock and Canva returned 403 verification challenges; their accessibility beyond those restrictions remains unverified. Such responses alone do not prove a link is broken. Shell requests were blocked by DNS in the checking environment.
+
+The rebuilt social-preview and structured-data image URLs returned 404 on the current live Wix site; those images exist in `public/`, so the live response does not establish their status after deployment.
 
 **Manual visitor tasks:**
 
