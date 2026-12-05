@@ -59,9 +59,10 @@ The original page titles and descriptions are deliberately retained, including t
 
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/test_copy_email.js
 ```
 
-Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
 
 **Manual visitor tasks:**
 
