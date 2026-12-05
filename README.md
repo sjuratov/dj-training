@@ -47,7 +47,7 @@ All captured editorial text, prices, terms, testimonials and photographs are pre
 
 **Intentional functional changes:**
 
-- The contact form and its field labels are replaced by mailto/tel links. An email application/service is required. No message is sent by the website.
+- The contact form and its field labels are replaced by mailto/tel links. The contact page also offers a copy-email button when JavaScript is available, with manual copy instructions if clipboard access fails. No message is sent by the website.
 - The live feedback/comments widget becomes a feedback email link. Published testimonials remain in full. No moderation or comment database is bundled; dashboard-only data and live widget comments were not exported.
 - Wix chat is not reproduced.
 - The three Personal Training jump links now target the relevant sections.

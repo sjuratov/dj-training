@@ -182,6 +182,9 @@ li p { margin: 0; }
 .contact-address p + p { margin-top: 0; }
 .contact-phone { display: inline-block; margin-block: 1.8rem .5rem; font-size: 1.8rem; letter-spacing: -.035em; text-decoration: none; }
 .contact-email { font-size: 1.15rem; overflow-wrap: anywhere; }
+.copy-email { margin-top: .75rem; }
+.copy-email[hidden], .copy-email-status:empty { display: none; }
+.copy-email-status { margin-top: .5rem; font-size: .95rem; }
 .contact-action { background: var(--cp-bg-elevated); border: 1px solid var(--cp-border); border-radius: 16px; padding: 2.5rem; }
 .contact-action h2 { font-size: 1.9rem; margin-bottom: 1.5rem; }
 .contact-action > p { font-size: .95rem; color: var(--cp-text-muted); margin-top: 1rem; }

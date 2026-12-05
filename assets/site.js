@@ -34,4 +34,22 @@
   navigation.addEventListener("click", (event) => {
     if (event.target.closest("a")) closeMenu();
   });
+
+  const copyEmail = document.querySelector(".copy-email");
+  if (copyEmail) {
+    const email = document.querySelector(".contact-email a");
+    const status = document.querySelector(".copy-email-status");
+    let latestAttempt = 0;
+    copyEmail.addEventListener("click", async () => {
+      const attempt = ++latestAttempt;
+      status.textContent = "";
+      try {
+        await navigator.clipboard.writeText(email.textContent.trim());
+        if (attempt === latestAttempt) status.textContent = "E-Mail-Adresse kopiert.";
+      } catch {
+        if (attempt === latestAttempt) status.textContent = "Bitte die sichtbare E-Mail-Adresse markieren und manuell kopieren.";
+      }
+    });
+    copyEmail.hidden = false;
+  }
 })();
