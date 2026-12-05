@@ -26,6 +26,17 @@ def output_path(path):
     return build.OUTPUT / path.strip("/") / "index.html" if path != "/" else build.OUTPUT / "index.html"
 
 
+def webp_dimensions(path):
+    data = path.read_bytes()
+    if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        raise ValueError(f"Not a WebP image: {path}")
+    if data[12:16] == b"VP8X":
+        return (int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1)
+    if data[12:16] == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+        return (int.from_bytes(data[26:28], "little") & 0x3fff, int.from_bytes(data[28:30], "little") & 0x3fff)
+    raise ValueError(f"Unexpected WebP format: {path}")
+
+
 class StaticSiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -85,6 +96,42 @@ class StaticSiteTests(unittest.TestCase):
                     hashlib.sha256((ROOT / relative).read_bytes()).digest(),
                     hashlib.sha256((build.OUTPUT / relative).read_bytes()).digest(),
                 )
+
+    def test_responsive_photos_keep_original_fallback_and_loading(self):
+        for path, page in build.PAGES.items():
+            images = [n for n in self.documents[path] if n.tag == "img" and n.within("main")]
+            events = [event for event in page["events"] if event["type"] == "image"]
+            self.assertEqual(len(images), len(events), path)
+            for index, (node, event) in enumerate(zip(images, events)):
+                with self.subTest(path=path, image=event["src"]):
+                    self.assertEqual(node.attrs["src"], event["src"])
+                    width, height = build.IMAGE_DIMENSIONS[event["src"]]
+                    self.assertEqual((int(node.attrs["width"]), int(node.attrs["height"])), (width, height))
+                    alt = event["alt"]
+                    if alt.lower().endswith((".jpg", ".jpeg", ".png")):
+                        alt = "Diana Juratovic im Studio" if "d256944" in event["src"] or "f1d8f5b" in event["src"] else "DJ Training Fitnessstudio"
+                    self.assertEqual(node.attrs["alt"], alt)
+                    eager = path != "/" or index == 0
+                    self.assertEqual(node.attrs["loading"], "eager" if eager else "lazy")
+                    self.assertEqual(node.attrs.get("fetchpriority"), "high" if eager else None)
+                    self.assertEqual(node.attrs.get("decoding"), None if eager else "async")
+                    self.assertEqual(node.parent.tag, "picture")
+                    sources = [child for child in node.parent.children if getattr(child, "tag", None) == "source"]
+                    self.assertEqual(len(sources), 1)
+                    source = sources[0]
+                    self.assertEqual(source.attrs["type"], "image/webp")
+                    self.assertIn("(max-width: 760px)", source.attrs["sizes"])
+                    candidates = source.attrs["srcset"].split(", ")
+                    expected_widths = [w for w in (400, 600, 800, 1200, 1600) if w < width] + [width]
+                    self.assertEqual(len(candidates), len(expected_widths))
+                    for candidate, candidate_width in zip(candidates, expected_widths):
+                        url, descriptor = candidate.split()
+                        self.assertEqual(url, f'{event["src"][:-4]}-{candidate_width}.webp')
+                        self.assertEqual(descriptor, f"{candidate_width}w")
+                        original_file = ROOT / url.lstrip("/")
+                        built_file = build.OUTPUT / url.lstrip("/")
+                        self.assertEqual(webp_dimensions(original_file), (candidate_width, round(height * candidate_width / width)))
+                        self.assertEqual(original_file.read_bytes(), built_file.read_bytes())
 
     def test_original_seo_preserved(self):
         for path, page in build.PAGES.items():
