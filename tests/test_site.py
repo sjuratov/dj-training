@@ -26,6 +26,16 @@ def output_path(path):
     return build.OUTPUT / path.strip("/") / "index.html" if path != "/" else build.OUTPUT / "index.html"
 
 
+def title_surfaces(output):
+    return {
+        "title": [n.text() for n in output if n.tag == "title"],
+        **{
+            name: [n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name]
+            for name in ("og:title", "twitter:title")
+        },
+    }
+
+
 class StaticSiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -140,12 +150,16 @@ class StaticSiteTests(unittest.TestCase):
     def test_original_seo_preserved(self):
         for path, page in build.PAGES.items():
             output = self.documents[path]
-            self.assertEqual(next(n.text() for n in output if n.tag == "title"), page["meta"]["title"])
+            titles = title_surfaces(output)
+            for key, actual in titles.items():
+                expected = "Über mich | DJ Training" if path == "/ueber-mich" else page["meta"][key]
+                with self.subTest(path=path, title=key):
+                    self.assertEqual(actual, [expected])
             description = next(n.attrs["content"] for n in output if n.tag == "meta" and n.attrs.get("name") == "description")
             self.assertEqual(description, page["meta"].get("description", ""))
             canonical = next(n.attrs["href"] for n in output if n.tag == "link" and n.attrs.get("rel") == "canonical")
             self.assertEqual(canonical.rstrip("/"), page["meta"]["canonical"].rstrip("/"))
-            for name in ("og:title", "og:description", "og:type", "og:site_name", "twitter:card", "twitter:title", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification"):
+            for name in ("og:description", "og:type", "og:site_name", "twitter:card", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification"):
                 expected = page["meta"].get(name)
                 if expected:
                     actual = next(n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name)
@@ -153,6 +167,17 @@ class StaticSiteTests(unittest.TestCase):
             actual_image = next(n.attrs["content"] for n in output if n.tag == "meta" and n.attrs.get("property") == "og:image")
             original_media = unquote(page["meta"]["og:image"].split("/v1/")[0])
             self.assertEqual(actual_image, build.ORIGIN + build.SITE["images"][original_media])
+
+    def test_about_original_titles_remain_in_capture_and_snapshot(self):
+        page = build.PAGES["/ueber-mich"]
+        for key in ("title", "og:title", "twitter:title"):
+            self.assertEqual(page["meta"][key], "Book Online")
+        snapshot = (ROOT / "source" / "ueber-mich.html").read_bytes()
+        self.assertEqual(hashlib.sha256(snapshot).hexdigest(), page["sha256"])
+        self.assertEqual(
+            title_surfaces(nodes(snapshot.decode("utf-8"))),
+            {key: ["Book Online"] for key in ("title", "og:title", "twitter:title")},
+        )
 
     def test_existing_structured_data_and_icons_preserved(self):
         for path, page in build.PAGES.items():
@@ -229,6 +254,10 @@ class StaticSiteTests(unittest.TestCase):
                 self.assertIn('<meta name="robots" content="index,follow">', rendered)
                 self.assertIn(f'<link rel="canonical" href="https://example.com{quote(path, safe="/")}">', rendered)
                 self.assertNotIn("Nicht zur Veröffentlichung freigegeben", rendered)
+                for key, actual in title_surfaces(nodes(rendered)).items():
+                    expected = "Über mich | DJ Training" if path == "/ueber-mich" else build.PAGES[path]["meta"][key]
+                    with self.subTest(path=path, title=key):
+                        self.assertEqual(actual, [expected])
             self.assertIn("Allow: /", (build.OUTPUT / "robots.txt").read_text())
             error = (build.OUTPUT / "404.html").read_text(encoding="utf-8")
             self.assertIn('content="noindex,nofollow"', error)

@@ -53,7 +53,7 @@ All captured editorial text, prices, terms, testimonials and photographs are pre
 - The three Personal Training jump links now target the relevant sections.
 - No maps or social widgets load automatically; external profile/source links remain normal outbound links.
 
-The original page titles and descriptions are deliberately retained, including the About page's current "Book Online" title and existing spelling. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
+The original page titles and descriptions are deliberately retained, with one approved exception: `/ueber-mich` uses `Über mich | DJ Training` for the document, Open Graph and Twitter titles instead of the captured `Book Online`. The original metadata and HTML snapshot remain unchanged as provenance. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
 
 ## Verification
 
@@ -70,7 +70,7 @@ python3 build.py
 node --check assets/site.js
 ```
 
-The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text (apart from the approved About title), domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
 
 ### Outbound link review
 
@@ -111,7 +111,7 @@ The local build includes `noindex,nofollow` and a `robots.txt` blocking crawling
 Also review:
 
 - Whether permissions cover rehosting all licensed images and published testimonials. Original files are included; do not assume public-domain rights.
-- Existing "Book Online" About title, typos and old testimonial references to training schedules. Any copy/SEO correction needs explicit content approval.
+- Existing typos and old testimonial references to training schedules. Any further copy/SEO correction needs explicit content approval.
 - Archive any Wix contacts, submissions or live comments needed by the business; those private records are not part of this public crawl.
 - Keep `www.dj-training.com` as the canonical host unless intentionally changing. Preserve all 12 paths, including `/ernährungscoaching`. Static hosts may normalize a path to a trailing slash; configure permanent redirects/canonical rules once a host is selected. Do not lose the old non-slash entry URLs.
 - Preserve MX, SPF, DKIM, DMARC and verification DNS records. Moving web hosting must not cancel domain registration or email service.
