@@ -26,10 +26,11 @@ The server listens only on this computer's loopback interface. Do not double-cli
 
 ```text
 public/              Generated static website; the only deployable directory
-assets/              Shared CSS, navigation JS and original downloaded images
+assets/              Shared CSS, navigation JS, original images and prepared photo variants
 source/site.json     Original content blocks, links, metadata and image map
 source/*.html        Unmodified original public Wix HTML, for comparison only
 scripts/capture.py   Optional owner-authorized recapture tool; requires internet
+scripts/prepare_images.py  Optional local photo-variant preparation tool
 build.py             Builds all 12 routes without third-party dependencies
 serve.py             Builds and serves a local-only, non-indexable preview
 tests/               Content, SEO, image, link and build-mode regression tests
@@ -136,3 +137,13 @@ Upload only `public/`. The production switch enables indexing and removes the pr
 ## Asset and content provenance
 
 The baseline is the owner's public [dj-training.com](https://www.dj-training.com/) site. `source/site.json` records capture time, original URLs and original page hashes. Original JPEG photographs and social PNG icons were downloaded from the original Wix media URLs; the original favicon/logo is included as well. Served website assets are now entirely local. Existing LocalBusiness and WebSite structured data are retained, with the business image relocated to a local asset.
+
+The committed WebP variants are resized from the original JPEGs without cropping or upscaling, retain embedded color profiles, and are selected locally with `picture`/`srcset`. The original JPEG remains the fallback and the source for metadata. If an approved original photo changes, regenerate the variants and commit them alongside it:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-images.txt
+.venv/bin/python scripts/prepare_images.py
+```
+
+The preparation dependency is only needed for this maintenance step, not for `build.py`, the preview server or the tests. Pillow 13.0.0 with libwebp 1.6.0 was used for the committed files; different libwebp versions can produce different bytes. Review the rendered images and remove obsolete variants if original files or candidate widths change. Keep the responsive `sizes` in `build.py` in sync with the image layouts in `assets/site.css`.

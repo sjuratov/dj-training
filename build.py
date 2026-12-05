@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import shutil
 from html import escape, unescape
@@ -91,14 +92,34 @@ def text(event, css="", level=None):
     return f'<div data-source-id="{attr(event["id"])}" class="copy {attr(css)}">{value}</div>'
 
 
-def image(event, css="", eager=False):
+def derivative_widths(width):
+    return [candidate for candidate in (400, 600, 800, 1200, 1600) if candidate < width] + [width]
+
+
+def image_sizes(role, dimensions):
+    width, height = dimensions
+    ratio = width / height
+    if role == "hero":
+        return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(390 * ratio)}px), (max-width: 1100px) {math.ceil(530 * ratio)}px, {math.ceil(590 * ratio)}px"
+    if role == "about":
+        return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(420 * ratio)}px), max(min(50vw, 624px), {math.ceil(570 * ratio)}px)"
+    if role == "portrait":
+        return "(max-width: 760px) min(calc(100vw - 40px), 420px), min(50vw, 624px)"
+    return f"(max-width: 760px) max(calc(100vw - 40px), {math.ceil(155 * ratio)}px), max(min(50vw, 624px), {math.ceil(220 * ratio)}px)"
+
+
+def image(event, css="", eager=False, role="cover"):
     alt = event["alt"]
     # Wix's filename-based alt values convey no useful description.
     if re.search(r"\.(?:jpg|jpeg|png)$", alt, re.I):
         alt = "Diana Juratovic im Studio" if "d256944" in event["src"] or "f1d8f5b" in event["src"] else "DJ Training Fitnessstudio"
     loading = 'fetchpriority="high" loading="eager"' if eager else 'loading="lazy" decoding="async"'
     dimensions = IMAGE_DIMENSIONS.get(event["src"], (1200, 800))
-    return f'<img class="{attr(css)}" src="{attr(event["src"])}" alt="{attr(alt)}" width="{dimensions[0]}" height="{dimensions[1]}" {loading}>'
+    srcset = ", ".join(
+        f'{event["src"][:-4]}-{width}.webp {width}w'
+        for width in derivative_widths(dimensions[0])
+    )
+    return f'<picture><source type="image/webp" srcset="{attr(srcset)}" sizes="{attr(image_sizes(role, dimensions))}"><img class="{attr(css)}" src="{attr(event["src"])}" alt="{attr(alt)}" width="{dimensions[0]}" height="{dimensions[1]}" {loading}></picture>'
 
 
 def href(value):
@@ -183,11 +204,11 @@ def home(events):
           {text(events[3], "hero-intro")}
           <div class="actions">{action(events[4])}{action(events[5], "button button-secondary")}</div>
         </div>
-        <div class="hero-photo">{image(events[0], eager=True)}<span class="photo-caption">DJ Training · Buchs AG</span></div>
+        <div class="hero-photo">{image(events[0], eager=True, role="hero")}<span class="photo-caption">DJ Training · Buchs AG</span></div>
       </section>
       <section class="manifesto wrap">{text(events[6])}</section>
       <section class="about-home wrap">
-        <div class="about-photo">{image(events[7])}</div>
+        <div class="about-photo">{image(events[7], role="about")}</div>
         <div class="about-copy">
           {text(events[8], "section-title")}
           {text(events[9], "lead")}
@@ -272,7 +293,7 @@ def nutrition(events):
 def about(events):
     return f"""
       <div class="wrap about-layout">
-        <div class="about-portrait">{image(events[3], eager=True)}</div>
+        <div class="about-portrait">{image(events[3], eager=True, role="portrait")}</div>
         <div>{text(events[2], "prose about-intro")}{text(events[4], "prose")}
           <section class="qualifications">{text(events[5], "section-title", level=2)}{text(events[6], "prose")}</section>
         </div>
