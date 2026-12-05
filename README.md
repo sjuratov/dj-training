@@ -47,7 +47,7 @@ All captured editorial text, prices, terms, testimonials and photographs are pre
 
 **Intentional functional changes:**
 
-- The contact form and its field labels are replaced by mailto/tel links. An email application/service is required. No message is sent by the website.
+- The contact form and its field labels are replaced by mailto/tel links. The contact page also offers a copy-email button when JavaScript is available, with manual copy instructions if clipboard access fails. No message is sent by the website.
 - The live feedback/comments widget becomes a feedback email link. Published testimonials remain in full. No moderation or comment database is bundled; dashboard-only data and live widget comments were not exported.
 - Wix chat is not reproduced.
 - The three Personal Training jump links now target the relevant sections.
@@ -57,7 +57,7 @@ The original page titles and descriptions are deliberately retained, including t
 
 ## Verification
 
-GitHub Actions runs the content and preview-server regression tests, a normal
+GitHub Actions runs the content, preview-server, and copy-email regression tests, a normal
 static preview build, and a JavaScript syntax check on pull requests and pushes
 to `main`. The checks use Python 3.10 (the minimum supported version) and
 Python 3.15 (the current stable version), with Node.js available on the runner.
@@ -65,11 +65,12 @@ To run the same checks locally, install Python 3.10 or later and Node.js, then:
 
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/test_copy_email.js
 python3 build.py
 node --check assets/site.js
 ```
 
-Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
 
 ### Outbound link review
 
