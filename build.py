@@ -378,7 +378,7 @@ def structured_data(page, origin):
 
 def layout(page, production=False, origin=ORIGIN):
     meta, path = page["meta"], page["path"]
-    preview = "" if production else '<div class="preview-notice">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
+    preview = "" if production else '<div class="preview-notice" role="region" aria-label="Lokale Vorschau">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
     canonical = origin + quote(path, safe="/")
     robots = "index,follow" if production else "noindex,nofollow"
     return f"""<!doctype html>
