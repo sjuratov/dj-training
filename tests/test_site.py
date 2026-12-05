@@ -59,6 +59,35 @@ class StaticSiteTests(unittest.TestCase):
                 with self.subTest(path=path, original_id=event["id"]):
                     self.assertEqual(meaningful(event["text"]), meaningful(mapped[event["id"]].text()))
 
+    def test_embedded_links_preserved_with_approved_exceptions(self):
+        exceptions = {
+            ("/datenschutz", "comp-lpdwyl434", "https://www.facebook.com/privacy/policy."):
+                "https://www.facebook.com/privacy/policy/",
+            ("/datenschutz", "comp-lpdwyl434", "http://www.google.de/intl/de/policies/privacy."):
+                "https://policies.google.com/privacy?hl=de",
+            ("/datenschutz", "comp-lpdwyl434", "https://de.wix.com/about/privacy."):
+                "https://de.wix.com/about/privacy",
+            ("/kundenstimmen", "comp-lpdwi9ak", "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472"):
+                "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+        }
+        found = set()
+        for path, page in build.PAGES.items():
+            mapped = {n.attrs["data-source-id"]: n for n in self.documents[path] if "data-source-id" in n.attrs}
+            for event in page["events"] + build.SITE["footer"]:
+                if event["type"] != "text" or event["id"] not in mapped:
+                    continue
+                original = [n for n in nodes(event["html"]) if n.tag == "a"]
+                actual = [n for n in mapped[event["id"]].descendants() if n.tag == "a"]
+                with self.subTest(path=path, original_id=event["id"]):
+                    self.assertEqual(len(actual), len(original))
+                    for source, rendered in zip(original, actual):
+                        key = (path, event["id"], source.attrs["href"])
+                        if key in exceptions:
+                            found.add(key)
+                        self.assertEqual(rendered.attrs["href"], exceptions.get(key, source.attrs["href"]))
+                        self.assertEqual(rendered.text(), source.text())
+        self.assertEqual(found, set(exceptions))
+
     def test_original_actions_preserved(self):
         for path, page in build.PAGES.items():
             anchors = [n for n in self.documents[path] if n.tag == "a"]
