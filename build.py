@@ -16,6 +16,7 @@ SITE = json.loads((ROOT / "source" / "site.json").read_text(encoding="utf-8"))
 PAGES = {page["path"]: page for page in SITE["pages"]}
 OUTPUT = ROOT / "public"
 ORIGIN = SITE["origin"]
+TITLE_OVERRIDES = {"/ueber-mich": "Über mich | DJ Training"}
 
 THEME_SCRIPT = """(() => {
     const param = new URLSearchParams(window.location.search).get("scoutTheme");
@@ -332,8 +333,7 @@ def content(page):
     return hero + '<div class="wrap legal-layout">' + text(events[-1], "prose legal-prose") + "</div>"
 
 
-def social_meta(page, origin):
-    meta = page["meta"]
+def social_meta(page, origin, meta):
     keep = ("og:title", "og:description", "og:type", "og:site_name", "og:locale", "twitter:card", "twitter:title", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification")
     tags = []
     for key in keep:
@@ -378,6 +378,8 @@ def structured_data(page, origin):
 
 def layout(page, production=False, origin=ORIGIN):
     meta, path = page["meta"], page["path"]
+    if path in TITLE_OVERRIDES:
+        meta = {**meta, **dict.fromkeys(("title", "og:title", "twitter:title"), TITLE_OVERRIDES[path])}
     preview = "" if production else '<div class="preview-notice">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
     canonical = origin + quote(path, safe="/")
     robots = "index,follow" if production else "noindex,nofollow"
@@ -391,7 +393,7 @@ def layout(page, production=False, origin=ORIGIN):
 <meta name="description" content="{attr(meta.get("description", ""))}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{attr(canonical)}">
-{social_meta(page, origin)}
+{social_meta(page, origin, meta)}
 {structured_data(page, origin)}
 {"".join(f'<link rel="{attr(icon["rel"])}" href="{attr(icon["href"])}" type="image/png">' for icon in page.get("icons", []))}
 <style>{THEME_CSS}</style>
