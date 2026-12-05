@@ -84,6 +84,24 @@ On 2026-12-05, browser checks returned 404 for the three original dotted privacy
 
 The rebuilt social-preview and structured-data image URLs returned 404 on the current live Wix site; those images exist in `public/`, so the live response does not establish their status after deployment.
 
+### Browser checks
+
+For the dev-only Chromium suite, install Node.js 22.12 or newer and run:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+On Linux, Playwright may also require system libraries; use `npx playwright install --with-deps chromium` if needed. The runner builds and starts `serve.py` on `127.0.0.1:4173`, waits for it, and stops it afterward; stop any existing server on that port first. It blocks and reports external runtime requests and never sends email. Dependencies are not included in `public/`.
+
+The suite checks all 12 routes at four widths and in both themes for overflow, image decoding, page errors and unexpected requests, plus targeted keyboard, anchor and browser-history interactions. Axe checks representative home, service, contact and legal pages in both themes. Automated accessibility checks are not a complete accessibility certification.
+
+The separate **Browser checks** GitHub Actions workflow runs on pull requests, pushes to `main`, and manual dispatch. Failed tests save screenshots and traces in `test-results/`; CI uploads these as the `browser-test-results` artifact. Open a trace locally with `npx playwright show-trace path/to/trace.zip`. Test names and failure messages identify the route, width, theme or interaction.
+
+Still review visually at mobile and desktop sizes, test with screen readers and real devices, check focus order and usability, and test Safari/Firefox, printing, offline behavior and actual hosting separately. Verify email destinations without sending a message unless explicitly authorized.
+
 **Manual visitor tasks:**
 
 1. Home → Personal Training → HIIT section → find the full original prices.

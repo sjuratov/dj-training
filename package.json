@@ -1,0 +1,12 @@
+{
+  "name": "dj-training",
+  "version": "1.0.0",
+  "scripts": {
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.61.1"
+  },
+  "private": true
+}

@@ -422,7 +422,7 @@ def layout(page, production=False, origin=ORIGIN):
     meta, path = page["meta"], page["path"]
     if path in TITLE_OVERRIDES:
         meta = {**meta, **dict.fromkeys(("title", "og:title", "twitter:title"), TITLE_OVERRIDES[path])}
-    preview = "" if production else '<div class="preview-notice">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
+    preview = "" if production else '<div class="preview-notice" role="region" aria-label="Lokale Vorschau">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
     canonical = origin + quote(path, safe="/")
     robots = "index,follow" if production else "noindex,nofollow"
     return f"""<!doctype html>
