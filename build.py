@@ -39,6 +39,18 @@ SERVICES = [
     ("/ernährungscoaching", "Ernährung"),
 ]
 
+HREF_OVERRIDES = {
+    "comp-lpdwyl434": {
+        "https://www.facebook.com/privacy/policy.": "https://www.facebook.com/privacy/policy",
+        "http://www.google.de/intl/de/policies/privacy.": "http://www.google.de/intl/de/policies/privacy",
+        "https://de.wix.com/about/privacy.": "https://de.wix.com/about/privacy",
+    },
+    "comp-lpdwi9ak": {
+        "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472":
+            "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+    },
+}
+
 
 def attr(value):
     return escape(str(value), quote=True)
@@ -64,8 +76,15 @@ def heading(value, level):
     return re.sub(r"</?h[1-6]>", lambda m: f"</h{level}>" if m[0].startswith("</") else f"<h{level}>", value)
 
 
+def source_html(event):
+    value = event["html"]
+    for original, replacement in HREF_OVERRIDES.get(event["id"], {}).items():
+        value = value.replace(f'href="{attr(original)}"', f'href="{attr(replacement)}"')
+    return value
+
+
 def text(event, css="", level=None):
-    value = tidy(event["html"])
+    value = tidy(source_html(event))
     if level:
         value = heading(value, level)
     return f'<div data-source-id="{attr(event["id"])}" class="copy {attr(css)}">{value}</div>'
@@ -262,7 +281,7 @@ def about(events):
 def testimonials(events):
     # Two blank paragraphs separate testimonials in the original document.
     groups, current, blanks = [], [], 0
-    for node in paragraphs(events[2]["html"]):
+    for node in paragraphs(source_html(events[2])):
         if not normalized(plain(node)):
             blanks += 1
             continue
