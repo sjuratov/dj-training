@@ -69,6 +69,35 @@ class StaticSiteTests(unittest.TestCase):
                 with self.subTest(path=path, original_id=event["id"]):
                     self.assertEqual(meaningful(event["text"]), meaningful(mapped[event["id"]].text()))
 
+    def test_embedded_links_preserved_with_approved_exceptions(self):
+        exceptions = {
+            ("/datenschutz", "comp-lpdwyl434", "https://www.facebook.com/privacy/policy."):
+                "https://www.facebook.com/privacy/policy/",
+            ("/datenschutz", "comp-lpdwyl434", "http://www.google.de/intl/de/policies/privacy."):
+                "https://policies.google.com/privacy?hl=de",
+            ("/datenschutz", "comp-lpdwyl434", "https://de.wix.com/about/privacy."):
+                "https://de.wix.com/about/privacy",
+            ("/kundenstimmen", "comp-lpdwi9ak", "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472"):
+                "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+        }
+        found = set()
+        for path, page in build.PAGES.items():
+            mapped = {n.attrs["data-source-id"]: n for n in self.documents[path] if "data-source-id" in n.attrs}
+            for event in page["events"] + build.SITE["footer"]:
+                if event["type"] != "text" or event["id"] not in mapped:
+                    continue
+                original = [n for n in nodes(event["html"]) if n.tag == "a"]
+                actual = [n for n in mapped[event["id"]].descendants() if n.tag == "a"]
+                with self.subTest(path=path, original_id=event["id"]):
+                    self.assertEqual(len(actual), len(original))
+                    for source, rendered in zip(original, actual):
+                        key = (path, event["id"], source.attrs["href"])
+                        if key in exceptions:
+                            found.add(key)
+                        self.assertEqual(rendered.attrs["href"], exceptions.get(key, source.attrs["href"]))
+                        self.assertEqual(rendered.text(), source.text())
+        self.assertEqual(found, set(exceptions))
+
     def test_original_actions_preserved(self):
         for path, page in build.PAGES.items():
             anchors = [n for n in self.documents[path] if n.tag == "a"]
@@ -82,6 +111,28 @@ class StaticSiteTests(unittest.TestCase):
                 ]
                 with self.subTest(path=path, action=event["text"].strip()):
                     self.assertTrue(matches)
+
+    def test_contact_copy_control_and_existing_actions(self):
+        output = self.documents["/kontakt"]
+        details = next(n for n in output if n.attrs.get("class") == "copy contact-email")
+        address = next(n for n in details.descendants() if n.tag == "a")
+        self.assertEqual(address.text(), build.PAGES["/kontakt"]["events"][4]["text"])
+        self.assertTrue(address.attrs["href"].startswith("mailto:"))
+        links = [n.attrs["href"] for n in output if n.tag == "a"]
+        self.assertIn("tel:+41786112479", links)
+        self.assertIn("mailto:info@dj-training.com?subject=Kontaktanfrage%20-%20DJ%20Training", links)
+        button = next(n for n in output if "copy-email" in n.attrs.get("class", "").split())
+        self.assertEqual(button.tag, "button")
+        self.assertEqual(button.attrs["type"], "button")
+        self.assertIn("hidden", button.attrs)
+        self.assertEqual(button.text(), "E-Mail-Adresse kopieren")
+        status = next(n for n in output if n.attrs.get("class") == "copy-email-status")
+        self.assertEqual(status.attrs.get("role"), "status")
+        self.assertEqual(status.attrs.get("aria-live"), "polite")
+        self.assertEqual(status.text(), "")
+        for path, document in self.documents.items():
+            if path != "/kontakt":
+                self.assertFalse(any("copy-email" in n.attrs.get("class", "").split() for n in document))
 
     def test_original_images_preserved_locally(self):
         for path, page in build.PAGES.items():
