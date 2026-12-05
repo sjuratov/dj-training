@@ -57,8 +57,16 @@ The original page titles and descriptions are deliberately retained, including t
 
 ## Verification
 
+GitHub Actions runs the content and preview-server regression tests, a normal
+static preview build, and a JavaScript syntax check on pull requests and pushes
+to `main`. The checks use Python 3.10 (the minimum supported version) and
+Python 3.15 (the current stable version), with Node.js available on the runner.
+To run the same checks locally, install Python 3.10 or later and Node.js, then:
+
 ```sh
 python3 -m unittest discover -s tests -v
+python3 build.py
+node --check assets/site.js
 ```
 
 Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
