@@ -62,9 +62,9 @@ class StaticSiteTests(unittest.TestCase):
     def test_embedded_links_preserved_with_approved_exceptions(self):
         exceptions = {
             ("/datenschutz", "comp-lpdwyl434", "https://www.facebook.com/privacy/policy."):
-                "https://www.facebook.com/privacy/policy",
+                "https://www.facebook.com/privacy/policy/",
             ("/datenschutz", "comp-lpdwyl434", "http://www.google.de/intl/de/policies/privacy."):
-                "http://www.google.de/intl/de/policies/privacy",
+                "https://policies.google.com/privacy?hl=de",
             ("/datenschutz", "comp-lpdwyl434", "https://de.wix.com/about/privacy."):
                 "https://de.wix.com/about/privacy",
             ("/kundenstimmen", "comp-lpdwi9ak", "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472"):
@@ -73,7 +73,7 @@ class StaticSiteTests(unittest.TestCase):
         found = set()
         for path, page in build.PAGES.items():
             mapped = {n.attrs["data-source-id"]: n for n in self.documents[path] if "data-source-id" in n.attrs}
-            for event in page["events"]:
+            for event in page["events"] + build.SITE["footer"]:
                 if event["type"] != "text" or event["id"] not in mapped:
                     continue
                 original = [n for n in nodes(event["html"]) if n.tag == "a"]

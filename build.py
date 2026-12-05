@@ -41,8 +41,8 @@ SERVICES = [
 
 HREF_OVERRIDES = {
     "comp-lpdwyl434": {
-        "https://www.facebook.com/privacy/policy.": "https://www.facebook.com/privacy/policy",
-        "http://www.google.de/intl/de/policies/privacy.": "http://www.google.de/intl/de/policies/privacy",
+        "https://www.facebook.com/privacy/policy.": "https://www.facebook.com/privacy/policy/",
+        "http://www.google.de/intl/de/policies/privacy.": "https://policies.google.com/privacy?hl=de",
         "https://de.wix.com/about/privacy.": "https://de.wix.com/about/privacy",
     },
     "comp-lpdwi9ak": {
