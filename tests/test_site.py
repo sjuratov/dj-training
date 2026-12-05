@@ -4,6 +4,7 @@ import sys
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,16 @@ def output_path(path):
     return build.OUTPUT / path.strip("/") / "index.html" if path != "/" else build.OUTPUT / "index.html"
 
 
+def title_surfaces(output):
+    return {
+        "title": [n.text() for n in output if n.tag == "title"],
+        **{
+            name: [n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name]
+            for name in ("og:title", "twitter:title")
+        },
+    }
+
+
 def webp_dimensions(path):
     data = path.read_bytes()
     if data[:4] != b"RIFF" or data[8:12] != b"WEBP":
@@ -37,14 +48,44 @@ def webp_dimensions(path):
     raise ValueError(f"Unexpected WebP format: {path}")
 
 
-def title_surfaces(output):
-    return {
-        "title": [n.text() for n in output if n.tag == "title"],
-        **{
-            name: [n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name]
-            for name in ("og:title", "twitter:title")
-        },
-    }
+class ContentReferenceTests(unittest.TestCase):
+    def test_reordered_events_and_footer_render_identically(self):
+        for path, page in build.PAGES.items():
+            with self.subTest(path=path):
+                reordered = {**page, "events": list(reversed(page["events"]))}
+                self.assertEqual(build.content(reordered), build.content(page))
+        original = build.footer("/")
+        with patch.dict(build.SITE, {"footer": list(reversed(build.SITE["footer"]))}):
+            self.assertEqual(build.footer("/"), original)
+
+    def test_missing_and_duplicate_references_fail_with_context(self):
+        for path, name in (("/", "hero_name"), ("/angebot", "cover"), ("/gruppentraining", "action"), ("footer", "legal")):
+            events = build.SITE["footer"] if path == "footer" else build.PAGES[path]["events"]
+            selected = build.content_block(events, path, name)
+            for label, changed in (
+                ("missing", [event for event in events if event is not selected]),
+                ("duplicate", [*events, selected.copy()]),
+            ):
+                with self.subTest(path=path, name=name, case=label):
+                    with self.assertRaisesRegex(ValueError, rf"{path}: block '{name}'.*expected 1 identical match"):
+                        build.content_block(changed, path, name)
+        with self.assertRaisesRegex(ValueError, "/kontakt: no reference defined for block 'unknown'"):
+            build.content_block(build.PAGES["/kontakt"]["events"], "/kontakt", "unknown")
+
+    def test_identical_personal_training_links_require_exact_multiplicity(self):
+        path, name = "/personal-training", "option_link"
+        events = build.PAGES[path]["events"]
+        selected = build.content_block(events, path, name)
+        matches = [event for event in events if event == selected]
+        self.assertEqual(len(matches), 3)
+        for changed in (
+            events[:events.index(matches[0])] + events[events.index(matches[0]) + 1:],
+            [*events, selected.copy()],
+            [event if event is not matches[0] else {**event, "extra": "different"} for event in events],
+        ):
+            with self.subTest(changed=changed):
+                with self.assertRaisesRegex(ValueError, "/personal-training: block 'option_link'.*expected 3 identical match"):
+                    build.content_block(changed, path, name)
 
 
 class StaticSiteTests(unittest.TestCase):

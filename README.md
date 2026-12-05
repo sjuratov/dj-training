@@ -38,6 +38,12 @@ tests/               Content, SEO, image, link and build-mode regression tests
 
 Do not deploy the source HTML snapshots, scripts or project directory. The source snapshots contain Wix's runtime; the generated public site does not. Do not rerun `capture.py` unless you intentionally want to replace the baseline with the current live site's content.
 
+### Referencing captured blocks
+
+Find a page by `path` in `source/site.json`, then inspect its `events` and the corresponding `source/*.html` snapshot to identify the intended block. `build.py`'s `REFERENCES` maps descriptive page-specific names to captured text IDs, image paths, or link labels and destinations. Use the name in the renderer; do not rely on event positions. Each reference must resolve uniquely, or the build reports the page and block. The three identical Personal Training jump links have no individual captured identifiers: their shared reference requires exactly three identical records.
+
+After an owner-authorized recapture, review the snapshot and content changes, then update any affected references to the intended captured fields. Never change captured content merely to satisfy a reference. Check for missing or ambiguous blocks, run the tests, and compare clean preview and production output against the previous build; review any intentional content differences separately.
+
 ## Design and content contract
 
 The existing 12 addressable pages are retained rather than merged into a single-page app. Direct entry, reload and browser Back/Forward use normal links. The six original navigation labels remain, with explicit service links under Angebot. On narrow screens the menu is a button with an expanded state, Escape closes menus and returns focus, and navigation remains available without JS.

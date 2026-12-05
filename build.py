@@ -54,6 +54,127 @@ HREF_OVERRIDES = {
 }
 
 
+def text_ref(source_id):
+    return ("text", {"id": source_id}, 1)
+
+
+def image_ref(filename):
+    return ("image", {"src": "/assets/images/" + filename}, 1)
+
+
+def link_ref(label, target, count=1):
+    return ("link", {"text": label, "href": target}, count)
+
+
+GROUP_PHOTO = "dc06d5_9b027f6d20f0412d98b772db7248e36a~mv2.jpg"
+STUDIO_PHOTO = "dc06d5_4733b7b1407a49fa82ccc0c7430d16cd~mv2.jpg"
+REFERENCES = {
+    "/": {
+        "hero_photo": image_ref("dc06d5_d25694400712487f95f4d5e38be99c81~mv2.jpg"),
+        "hero_name": text_ref("comp-iiyidc5e"), "eyebrow": text_ref("comp-lq58ar8j"),
+        "hero_intro": text_ref("comp-iiyidc5i2"),
+        "hero_training": link_ref("PERSONAL TRAINING", "/personal-training"),
+        "hero_contact": link_ref("KONTAKT", "/kontakt"),
+        "manifesto": text_ref("comp-lp8gpg45"),
+        "about_photo": image_ref("dc06d5_f1d8f5b0504a452497c0c48fe1dd0f23~mv2.jpg"),
+        "about_title": text_ref("comp-lp8gz7l4"), "about_lead": text_ref("comp-lp8gz7l6"),
+        "about_body": text_ref("comp-lp8gz7l91"), "about_link": link_ref("Mehr erfahren", "/ueber-mich"),
+        "offers_title": text_ref("comp-lpdxhncc3"), "offers_intro": text_ref("comp-lpdxhncd2"),
+        "offer_personal": text_ref("comp-lpdxhncf6"), "offer_group": text_ref("comp-lpdxhnci4"),
+        "offer_nutrition": text_ref("comp-lpdxhncl2"),
+        "link_personal": link_ref("Mehr erfahren", "/personal-training"),
+        "link_group": link_ref("Mehr erfahren", "/gruppentraining"),
+        "link_nutrition": link_ref("Mehr erfahren", "/ernährungscoaching"),
+    },
+    "/angebot": {
+        "title": text_ref("comp-lpdvatug2"), "cover": image_ref(GROUP_PHOTO),
+        "intro": text_ref("comp-lpdvatui1"),
+        "offer_personal": text_ref("comp-lpdxxpk84"), "offer_group": text_ref("comp-lpdxxpka5"),
+        "offer_nutrition": text_ref("comp-lpdxxpkc2"),
+        "link_personal": link_ref("Mehr erfahren", "/personal-training"),
+        "link_group": link_ref("Mehr erfahren", "/gruppentraining"),
+        "link_nutrition": link_ref("Mehr erfahren", "/ernährungscoaching"),
+    },
+    "/personal-training": {
+        "title": text_ref("comp-lpe9brc92"), "cover": image_ref(GROUP_PHOTO),
+        "intro": text_ref("comp-lpe9brca5"),
+        "option_individuell": text_ref("comp-lpe9brcd4"), "option_hiit": text_ref("comp-lpe9brcg6"),
+        "option_vibrationstraining": text_ref("comp-lpe9brcj2"),
+        "option_link": link_ref("Mehr erfahren", "/personal-training", 3),
+        "title_individuell": text_ref("comp-lpduzgr02"), "body_individuell": text_ref("comp-lpduzgr31"),
+        "price_individuell": text_ref("comp-lpe9lmff"),
+        "action_individuell": link_ref("Gespräch vereinbaren", "mailto:info@dj-training.com?subject=Anfrage für ein Personal Training"),
+        "title_hiit": text_ref("comp-lq5c7u0k2"), "body_hiit": text_ref("comp-lq5c7u0u"),
+        "price_hiit": text_ref("comp-lpe9q7yu1"),
+        "action_hiit": link_ref("Termin vereinbaren", "mailto:info@dj-training.com?subject=Anfrage fürs HIIT Training"),
+        "title_vibrationstraining": text_ref("comp-lq5cbaus"), "body_vibrationstraining": text_ref("comp-lq5cbauu3"),
+        "price_vibrationstraining": text_ref("comp-lpe9vhz9"),
+        "action_vibrationstraining": link_ref("Termin vereinbaren", "mailto:info@dj-training.com?subject=Anfrage fürs Vibrationstraining"),
+    },
+    "/gruppentraining": {
+        "title": text_ref("comp-lq5cfw9t1"), "cover": image_ref(GROUP_PHOTO),
+        "body": text_ref("comp-lq5cfw9w"), "schedule": text_ref("comp-lpea9nqc"),
+        "price": text_ref("comp-lq5cfw9x1"),
+        "action": link_ref("Kostenloses Probetraining", "mailto:info@dj-training.com?subject=Anfrage für das Gruppentraining"),
+    },
+    "/ernährungscoaching": {
+        "title": text_ref("comp-lq5ckial2"), "cover": image_ref(GROUP_PHOTO),
+        "body": text_ref("comp-lq5ckian1"), "price": text_ref("comp-lq5ckiao"),
+        "action": link_ref("Erstgespräch vereinbaren", "mailto:info@dj-training.com?subject=Anfrage für ein Ernährungscoaching"),
+    },
+    "/ueber-mich": {
+        "title": text_ref("comp-lpdw72sm"), "cover": image_ref(STUDIO_PHOTO),
+        "intro": text_ref("comp-lpdw72sn1"),
+        "portrait": image_ref("dc06d5_f813a78563324c1ba274166271defda2~mv2.jpg"),
+        "body": text_ref("comp-lpeajyy8"), "qualifications_title": text_ref("comp-lpdw72ss"),
+        "qualifications": text_ref("comp-lpdw72su7"),
+    },
+    "/kundenstimmen": {
+        "title": text_ref("comp-lpdwhanx"), "cover": image_ref(STUDIO_PHOTO),
+        "testimonials": text_ref("comp-lpdwi9ak"), "feedback_title": text_ref("comp-ltee5224"),
+    },
+    "/kontakt": {
+        "title": text_ref("comp-lpdvhowr"), "cover": image_ref(STUDIO_PHOTO),
+        "address": text_ref("comp-lpdvhowv1"), "phone": text_ref("comp-lpdvhowx6"),
+        "email": text_ref("comp-lpdvhowz6"),
+    },
+    "/trainingszeiten": {
+        "title": text_ref("comp-lpsa21p92"), "cover": image_ref(GROUP_PHOTO),
+        "body": text_ref("comp-lpsa21pa5"),
+    },
+    "/impressum": {"title": text_ref("comp-lpdwxloa2"), "body": text_ref("comp-lpdwxlob6")},
+    "/datenschutz": {"title": text_ref("comp-lpdwyl422"), "body": text_ref("comp-lpdwyl434")},
+    "/agbs": {
+        "title": text_ref("comp-lpdwuur9"), "cover": image_ref(STUDIO_PHOTO),
+        "body": text_ref("comp-lpdwvivk"),
+    },
+    "footer": {
+        "contact": text_ref("comp-lpdu6goe"), "trial": text_ref("comp-lpdy9c9x"),
+        "social": text_ref("comp-lpdy4dq6"), "legal": text_ref("comp-lp8gkrur"),
+        "copyright": text_ref("iebcxq46"),
+    },
+}
+
+
+def content_block(events, page, name):
+    try:
+        kind, fields, count = REFERENCES[page][name]
+    except KeyError as error:
+        raise ValueError(f"{page}: no reference defined for block {name!r}") from error
+    matches = [
+        event for event in events
+        if event.get("type") == kind and all(
+            normalized(event.get(key, "")) == value if key == "text" else event.get(key) == value
+            for key, value in fields.items()
+        )
+    ]
+    if len(matches) != count:
+        raise ValueError(f"{page}: block {name!r} ({kind} {fields!r}) expected {count} identical match(es), found {len(matches)}")
+    if any(event != matches[0] for event in matches[1:]):
+        raise ValueError(f"{page}: block {name!r} ({kind} {fields!r}) expected {count} identical match(es), but matches differ")
+    return matches[0]
+
+
 def attr(value):
     return escape(str(value), quote=True)
 
@@ -158,10 +279,10 @@ def header(current):
 
 
 def footer(current):
-    original = SITE["footer"]
-    contact = text(original[0], "footer-contact")
-    trial = text(original[1], "footer-trial")
-    social = text(original[2], "footer-social-label")
+    block = lambda name: content_block(SITE["footer"], "footer", name)
+    contact = text(block("contact"), "footer-contact")
+    trial = text(block("trial"), "footer-trial")
+    social = text(block("social"), "footer-social-label")
     icons = [
         ("https://www.instagram.com/djs_training2014/", "Instagram", "40898a93cfff4578b1779073137eb1b4.png"),
         ("https://www.facebook.com/DJTrainingFitnessStudioJuratovic/", "Facebook", "aebe5b6fd55f471a936c72ff2c8289d7.png"),
@@ -175,56 +296,55 @@ def footer(current):
         <div>{social}<div class="social-links">{socials}</div></div>
       </div>
       <div class="footer-bottom wrap">
-        {text(original[4])}
-        <nav aria-label="Rechtliches">{text(original[3])}</nav>
+        {text(block("copyright"))}
+        <nav aria-label="Rechtliches">{text(block("legal"))}</nav>
         <a class="back-top" href="#oben" aria-label="Zurück nach oben">↑</a>
       </div>
     </footer>"""
 
 
-def offers(events, start):
+def offers(block):
     cards = []
-    for number, (path, _) in enumerate(SERVICES):
-        index = start + number * 2
+    for number, name in enumerate(("personal", "group", "nutrition")):
         cards.append(f"""
         <article class="offer-card">
           <span class="offer-number" aria-hidden="true">0{number + 1}</span>
-          {text(events[index], "offer-title")}
-          {action(events[index + 1], "text-link")}
+          {text(block("offer_" + name), "offer-title")}
+          {action(block("link_" + name), "text-link")}
         </article>""")
     return '<div class="offer-grid">' + "".join(cards) + "</div>"
 
 
-def home(events):
+def home(block):
     return f"""
       <section class="home-hero wrap" aria-labelledby="home-title">
         <div class="hero-copy">
-          {text(events[2], "eyebrow")}
-          <div id="home-title">{text(events[1], "hero-name")}</div>
-          {text(events[3], "hero-intro")}
-          <div class="actions">{action(events[4])}{action(events[5], "button button-secondary")}</div>
+          {text(block("eyebrow"), "eyebrow")}
+          <div id="home-title">{text(block("hero_name"), "hero-name")}</div>
+          {text(block("hero_intro"), "hero-intro")}
+          <div class="actions">{action(block("hero_training"))}{action(block("hero_contact"), "button button-secondary")}</div>
         </div>
-        <div class="hero-photo">{image(events[0], eager=True, role="hero")}<span class="photo-caption">DJ Training · Buchs AG</span></div>
+        <div class="hero-photo">{image(block("hero_photo"), eager=True, role="hero")}<span class="photo-caption">DJ Training · Buchs AG</span></div>
       </section>
-      <section class="manifesto wrap">{text(events[6])}</section>
+      <section class="manifesto wrap">{text(block("manifesto"))}</section>
       <section class="about-home wrap">
-        <div class="about-photo">{image(events[7], role="about")}</div>
+        <div class="about-photo">{image(block("about_photo"), role="about")}</div>
         <div class="about-copy">
-          {text(events[8], "section-title")}
-          {text(events[9], "lead")}
-          {text(events[10])}
-          {action(events[11], "text-link")}
+          {text(block("about_title"), "section-title")}
+          {text(block("about_lead"), "lead")}
+          {text(block("about_body"))}
+          {action(block("about_link"), "text-link")}
         </div>
       </section>
       <section class="offers-section wrap">
-        <div class="section-intro">{text(events[12], "section-title")}{text(events[13])}</div>
-        {offers(events, 14)}
+        <div class="section-intro">{text(block("offers_title"), "section-title")}{text(block("offers_intro"))}</div>
+        {offers(block)}
       </section>"""
 
 
-def page_hero(events, path):
-    title = next(e for e in events if e["type"] == "text")
-    photo = next((e for e in events if e["type"] == "image"), None)
+def page_hero(block, path):
+    title = block("title")
+    photo = block("cover") if "cover" in REFERENCES[path] else None
     return f"""
       <section class="page-hero wrap {"page-hero-plain" if not photo else ""}">
         <div><p class="eyebrow"><a href="/">DJ Training</a><span aria-hidden="true"> / </span>{escape(dict(NAV).get(path, dict(SERVICES).get(path, "DJ Training")))}</p>{text(title, "page-title", level=1)}</div>
@@ -248,62 +368,63 @@ def price_panel(event):
     return f'<div class="price-panel" data-source-id="{attr(event["id"])}">{rows_html}</div>'
 
 
-def personal(events):
-    jumps = [("individuell", 3), ("hiit", 5), ("vibrationstraining", 7)]
+def personal(block):
+    jumps = ("individuell", "hiit", "vibrationstraining")
     cards = []
-    for target, index in jumps:
-        cards.append(f'<div class="training-option">{text(events[index], "offer-title")}{action(events[index + 1], "text-link", "/personal-training#" + target)}</div>')
+    for target in jumps:
+        cards.append(f'<div class="training-option">{text(block("option_" + target), "offer-title")}{action(block("option_link"), "text-link", "/personal-training#" + target)}</div>')
     sections = []
-    for number, (target, heading_index) in enumerate([("individuell", 9), ("hiit", 13), ("vibrationstraining", 17)]):
+    for number, target in enumerate(jumps):
         sections.append(f"""
         <section id="{target}" class="training-section">
-          <div class="training-section-title"><span class="section-number" aria-hidden="true">0{number + 1}</span>{text(events[heading_index], "section-title", level=2)}</div>
+          <div class="training-section-title"><span class="section-number" aria-hidden="true">0{number + 1}</span>{text(block("title_" + target), "section-title", level=2)}</div>
           <div class="training-columns">
-            {text(events[heading_index + 1], "prose training-prose")}
-            <aside class="training-aside">{price_panel(events[heading_index + 2])}{action(events[heading_index + 3])}</aside>
+            {text(block("body_" + target), "prose training-prose")}
+            <aside class="training-aside">{price_panel(block("price_" + target))}{action(block("action_" + target))}</aside>
           </div>
         </section>""")
     return f"""
-      <div class="wrap">{text(events[2], "service-intro prose")}
+      <div class="wrap">{text(block("intro"), "service-intro prose")}
         <nav class="training-options" aria-label="Trainingsarten">{"".join(cards)}</nav>
         {"".join(sections)}
       </div>"""
 
 
-def group(events):
+def group(block):
     return f"""
       <div class="wrap service-layout">
-        {text(events[2], "prose service-prose")}
+        {text(block("body"), "prose service-prose")}
         <aside class="service-aside">
-          <div class="schedule-panel">{text(events[3])}</div>
-          {price_panel(events[4])}
-          {action(events[5])}
+          <div class="schedule-panel">{text(block("schedule"))}</div>
+          {price_panel(block("price"))}
+          {action(block("action"))}
         </aside>
       </div>"""
 
 
-def nutrition(events):
+def nutrition(block):
     return f"""
       <div class="wrap service-layout">
-        {text(events[2], "prose service-prose")}
-        <aside class="service-aside">{price_panel(events[3])}{action(events[4])}</aside>
+        {text(block("body"), "prose service-prose")}
+        <aside class="service-aside">{price_panel(block("price"))}{action(block("action"))}</aside>
       </div>"""
 
 
-def about(events):
+def about(block):
     return f"""
       <div class="wrap about-layout">
-        <div class="about-portrait">{image(events[3], eager=True, role="portrait")}</div>
-        <div>{text(events[2], "prose about-intro")}{text(events[4], "prose")}
-          <section class="qualifications">{text(events[5], "section-title", level=2)}{text(events[6], "prose")}</section>
+        <div class="about-portrait">{image(block("portrait"), eager=True, role="portrait")}</div>
+        <div>{text(block("intro"), "prose about-intro")}{text(block("body"), "prose")}
+          <section class="qualifications">{text(block("qualifications_title"), "section-title", level=2)}{text(block("qualifications"), "prose")}</section>
         </div>
       </div>"""
 
 
-def testimonials(events):
+def testimonials(block):
     # Two blank paragraphs separate testimonials in the original document.
     groups, current, blanks = [], [], 0
-    for node in paragraphs(source_html(events[2])):
+    testimonial = block("testimonials")
+    for node in paragraphs(source_html(testimonial)):
         if not normalized(plain(node)):
             blanks += 1
             continue
@@ -324,22 +445,22 @@ def testimonials(events):
     blocks_html = "\n".join(blocks)
     return f"""
       <div class="wrap testimonials-layout">
-        <div class="testimonial-list" data-source-id="{attr(events[2]["id"])}">{blocks_html}</div>
+        <div class="testimonial-list" data-source-id="{attr(testimonial["id"])}">{blocks_html}</div>
         <aside class="feedback-panel">
-          {text(events[3], "section-title")}
+          {text(block("feedback_title"), "section-title")}
           <a class="button" href="mailto:info@dj-training.com?subject=Feedback%20-%20DJ%20Training">Feedback per E-Mail</a>
           <p class="action-note">Dein E-Mail-Programm wird geöffnet. Es wird nichts automatisch versendet.</p>
         </aside>
       </div>"""
 
 
-def contact(events):
+def contact(block):
     return f"""
       <div class="wrap contact-layout">
         <div class="contact-details">
-          {text(events[2], "contact-address")}
-          <a class="contact-phone" href="tel:+41786112479">{text(events[3])}</a>
-          {text(events[4], "contact-email")}
+          {text(block("address"), "contact-address")}
+          <a class="contact-phone" href="tel:+41786112479">{text(block("phone"))}</a>
+          {text(block("email"), "contact-email")}
           <button class="button button-secondary copy-email" type="button" hidden>E-Mail-Adresse kopieren</button>
           <p class="copy-email-status" role="status" aria-live="polite"></p>
         </div>
@@ -353,15 +474,16 @@ def contact(events):
       </div>"""
 
 
-def times(events):
-    return f'<div class="wrap"><div class="times-content">{text(events[2], "prose")}</div></div>'
+def times(block):
+    return f'<div class="wrap"><div class="times-content">{text(block("body"), "prose")}</div></div>'
 
 
 def content(page):
     events, path = page["events"], page["path"]
+    block = lambda name: content_block(events, path, name)
     if path == "/":
-        return home(events)
-    hero = page_hero(events, path)
+        return home(block)
+    hero = page_hero(block, path)
     renderers = {
         "/personal-training": personal, "/gruppentraining": group,
         "/ernährungscoaching": nutrition, "/ueber-mich": about,
@@ -369,10 +491,10 @@ def content(page):
         "/trainingszeiten": times,
     }
     if path == "/angebot":
-        return hero + f'<section class="wrap offers-page">{text(events[2], "prose")}{offers(events, 3)}</section>'
+        return hero + f'<section class="wrap offers-page">{text(block("intro"), "prose")}{offers(block)}</section>'
     if path in renderers:
-        return hero + renderers[path](events)
-    return hero + '<div class="wrap legal-layout">' + text(events[-1], "prose legal-prose") + "</div>"
+        return hero + renderers[path](block)
+    return hero + '<div class="wrap legal-layout">' + text(block("body"), "prose legal-prose") + "</div>"
 
 
 def social_meta(page, origin, meta):
