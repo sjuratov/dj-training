@@ -17,6 +17,7 @@ SITE = json.loads((ROOT / "source" / "site.json").read_text(encoding="utf-8"))
 PAGES = {page["path"]: page for page in SITE["pages"]}
 OUTPUT = ROOT / "public"
 ORIGIN = SITE["origin"]
+TITLE_OVERRIDES = {"/ueber-mich": "Über mich | DJ Training"}
 
 THEME_SCRIPT = """(() => {
     const param = new URLSearchParams(window.location.search).get("scoutTheme");
@@ -39,6 +40,18 @@ SERVICES = [
     ("/gruppentraining", "Gruppentraining"),
     ("/ernährungscoaching", "Ernährung"),
 ]
+
+HREF_OVERRIDES = {
+    "comp-lpdwyl434": {
+        "https://www.facebook.com/privacy/policy.": "https://www.facebook.com/privacy/policy/",
+        "http://www.google.de/intl/de/policies/privacy.": "https://policies.google.com/privacy?hl=de",
+        "https://de.wix.com/about/privacy.": "https://de.wix.com/about/privacy",
+    },
+    "comp-lpdwi9ak": {
+        "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472":
+            "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+    },
+}
 
 
 def attr(value):
@@ -65,8 +78,15 @@ def heading(value, level):
     return re.sub(r"</?h[1-6]>", lambda m: f"</h{level}>" if m[0].startswith("</") else f"<h{level}>", value)
 
 
+def source_html(event):
+    value = event["html"]
+    for original, replacement in HREF_OVERRIDES.get(event["id"], {}).items():
+        value = value.replace(f'href="{attr(original)}"', f'href="{attr(replacement)}"')
+    return value
+
+
 def text(event, css="", level=None):
-    value = tidy(event["html"])
+    value = tidy(source_html(event))
     if level:
         value = heading(value, level)
     return f'<div data-source-id="{attr(event["id"])}" class="copy {attr(css)}">{value}</div>'
@@ -283,7 +303,7 @@ def about(events):
 def testimonials(events):
     # Two blank paragraphs separate testimonials in the original document.
     groups, current, blanks = [], [], 0
-    for node in paragraphs(events[2]["html"]):
+    for node in paragraphs(source_html(events[2])):
         if not normalized(plain(node)):
             blanks += 1
             continue
@@ -320,6 +340,8 @@ def contact(events):
           {text(events[2], "contact-address")}
           <a class="contact-phone" href="tel:+41786112479">{text(events[3])}</a>
           {text(events[4], "contact-email")}
+          <button class="button button-secondary copy-email" type="button" hidden>E-Mail-Adresse kopieren</button>
+          <p class="copy-email-status" role="status" aria-live="polite"></p>
         </div>
         <section class="contact-action">
           <h2>E-Mail schreiben</h2>
@@ -353,8 +375,7 @@ def content(page):
     return hero + '<div class="wrap legal-layout">' + text(events[-1], "prose legal-prose") + "</div>"
 
 
-def social_meta(page, origin):
-    meta = page["meta"]
+def social_meta(page, origin, meta):
     keep = ("og:title", "og:description", "og:type", "og:site_name", "og:locale", "twitter:card", "twitter:title", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification")
     tags = []
     for key in keep:
@@ -399,6 +420,8 @@ def structured_data(page, origin):
 
 def layout(page, production=False, origin=ORIGIN):
     meta, path = page["meta"], page["path"]
+    if path in TITLE_OVERRIDES:
+        meta = {**meta, **dict.fromkeys(("title", "og:title", "twitter:title"), TITLE_OVERRIDES[path])}
     preview = "" if production else '<div class="preview-notice">Lokale Vorschau · Nicht zur Veröffentlichung freigegeben</div>'
     canonical = origin + quote(path, safe="/")
     robots = "index,follow" if production else "noindex,nofollow"
@@ -412,7 +435,7 @@ def layout(page, production=False, origin=ORIGIN):
 <meta name="description" content="{attr(meta.get("description", ""))}">
 <meta name="robots" content="{robots}">
 <link rel="canonical" href="{attr(canonical)}">
-{social_meta(page, origin)}
+{social_meta(page, origin, meta)}
 {structured_data(page, origin)}
 {"".join(f'<link rel="{attr(icon["rel"])}" href="{attr(icon["href"])}" type="image/png">' for icon in page.get("icons", []))}
 <style>{THEME_CSS}</style>

@@ -37,6 +37,16 @@ def webp_dimensions(path):
     raise ValueError(f"Unexpected WebP format: {path}")
 
 
+def title_surfaces(output):
+    return {
+        "title": [n.text() for n in output if n.tag == "title"],
+        **{
+            name: [n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name]
+            for name in ("og:title", "twitter:title")
+        },
+    }
+
+
 class StaticSiteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -70,6 +80,35 @@ class StaticSiteTests(unittest.TestCase):
                 with self.subTest(path=path, original_id=event["id"]):
                     self.assertEqual(meaningful(event["text"]), meaningful(mapped[event["id"]].text()))
 
+    def test_embedded_links_preserved_with_approved_exceptions(self):
+        exceptions = {
+            ("/datenschutz", "comp-lpdwyl434", "https://www.facebook.com/privacy/policy."):
+                "https://www.facebook.com/privacy/policy/",
+            ("/datenschutz", "comp-lpdwyl434", "http://www.google.de/intl/de/policies/privacy."):
+                "https://policies.google.com/privacy?hl=de",
+            ("/datenschutz", "comp-lpdwyl434", "https://de.wix.com/about/privacy."):
+                "https://de.wix.com/about/privacy",
+            ("/kundenstimmen", "comp-lpdwi9ak", "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/notifications/?section=activity_feed&subsection=recommendation&ref=notif&target_story=S%3A_I1411387729%3A10218965542115472"):
+                "https://www.facebook.com/DJTrainingFitnessStudioJuratovic/",
+        }
+        found = set()
+        for path, page in build.PAGES.items():
+            mapped = {n.attrs["data-source-id"]: n for n in self.documents[path] if "data-source-id" in n.attrs}
+            for event in page["events"] + build.SITE["footer"]:
+                if event["type"] != "text" or event["id"] not in mapped:
+                    continue
+                original = [n for n in nodes(event["html"]) if n.tag == "a"]
+                actual = [n for n in mapped[event["id"]].descendants() if n.tag == "a"]
+                with self.subTest(path=path, original_id=event["id"]):
+                    self.assertEqual(len(actual), len(original))
+                    for source, rendered in zip(original, actual):
+                        key = (path, event["id"], source.attrs["href"])
+                        if key in exceptions:
+                            found.add(key)
+                        self.assertEqual(rendered.attrs["href"], exceptions.get(key, source.attrs["href"]))
+                        self.assertEqual(rendered.text(), source.text())
+        self.assertEqual(found, set(exceptions))
+
     def test_original_actions_preserved(self):
         for path, page in build.PAGES.items():
             anchors = [n for n in self.documents[path] if n.tag == "a"]
@@ -83,6 +122,28 @@ class StaticSiteTests(unittest.TestCase):
                 ]
                 with self.subTest(path=path, action=event["text"].strip()):
                     self.assertTrue(matches)
+
+    def test_contact_copy_control_and_existing_actions(self):
+        output = self.documents["/kontakt"]
+        details = next(n for n in output if n.attrs.get("class") == "copy contact-email")
+        address = next(n for n in details.descendants() if n.tag == "a")
+        self.assertEqual(address.text(), build.PAGES["/kontakt"]["events"][4]["text"])
+        self.assertTrue(address.attrs["href"].startswith("mailto:"))
+        links = [n.attrs["href"] for n in output if n.tag == "a"]
+        self.assertIn("tel:+41786112479", links)
+        self.assertIn("mailto:info@dj-training.com?subject=Kontaktanfrage%20-%20DJ%20Training", links)
+        button = next(n for n in output if "copy-email" in n.attrs.get("class", "").split())
+        self.assertEqual(button.tag, "button")
+        self.assertEqual(button.attrs["type"], "button")
+        self.assertIn("hidden", button.attrs)
+        self.assertEqual(button.text(), "E-Mail-Adresse kopieren")
+        status = next(n for n in output if n.attrs.get("class") == "copy-email-status")
+        self.assertEqual(status.attrs.get("role"), "status")
+        self.assertEqual(status.attrs.get("aria-live"), "polite")
+        self.assertEqual(status.text(), "")
+        for path, document in self.documents.items():
+            if path != "/kontakt":
+                self.assertFalse(any("copy-email" in n.attrs.get("class", "").split() for n in document))
 
     def test_original_images_preserved_locally(self):
         for path, page in build.PAGES.items():
@@ -136,12 +197,16 @@ class StaticSiteTests(unittest.TestCase):
     def test_original_seo_preserved(self):
         for path, page in build.PAGES.items():
             output = self.documents[path]
-            self.assertEqual(next(n.text() for n in output if n.tag == "title"), page["meta"]["title"])
+            titles = title_surfaces(output)
+            for key, actual in titles.items():
+                expected = "Über mich | DJ Training" if path == "/ueber-mich" else page["meta"][key]
+                with self.subTest(path=path, title=key):
+                    self.assertEqual(actual, [expected])
             description = next(n.attrs["content"] for n in output if n.tag == "meta" and n.attrs.get("name") == "description")
             self.assertEqual(description, page["meta"].get("description", ""))
             canonical = next(n.attrs["href"] for n in output if n.tag == "link" and n.attrs.get("rel") == "canonical")
             self.assertEqual(canonical.rstrip("/"), page["meta"]["canonical"].rstrip("/"))
-            for name in ("og:title", "og:description", "og:type", "og:site_name", "twitter:card", "twitter:title", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification"):
+            for name in ("og:description", "og:type", "og:site_name", "twitter:card", "twitter:description", "fb:admins", "fb_admins_meta_tag", "facebook-domain-verification"):
                 expected = page["meta"].get(name)
                 if expected:
                     actual = next(n.attrs["content"] for n in output if n.tag == "meta" and (n.attrs.get("name") or n.attrs.get("property")) == name)
@@ -149,6 +214,17 @@ class StaticSiteTests(unittest.TestCase):
             actual_image = next(n.attrs["content"] for n in output if n.tag == "meta" and n.attrs.get("property") == "og:image")
             original_media = unquote(page["meta"]["og:image"].split("/v1/")[0])
             self.assertEqual(actual_image, build.ORIGIN + build.SITE["images"][original_media])
+
+    def test_about_original_titles_remain_in_capture_and_snapshot(self):
+        page = build.PAGES["/ueber-mich"]
+        for key in ("title", "og:title", "twitter:title"):
+            self.assertEqual(page["meta"][key], "Book Online")
+        snapshot = (ROOT / "source" / "ueber-mich.html").read_bytes()
+        self.assertEqual(hashlib.sha256(snapshot).hexdigest(), page["sha256"])
+        self.assertEqual(
+            title_surfaces(nodes(snapshot.decode("utf-8"))),
+            {key: ["Book Online"] for key in ("title", "og:title", "twitter:title")},
+        )
 
     def test_existing_structured_data_and_icons_preserved(self):
         for path, page in build.PAGES.items():
@@ -225,6 +301,10 @@ class StaticSiteTests(unittest.TestCase):
                 self.assertIn('<meta name="robots" content="index,follow">', rendered)
                 self.assertIn(f'<link rel="canonical" href="https://example.com{quote(path, safe="/")}">', rendered)
                 self.assertNotIn("Nicht zur Veröffentlichung freigegeben", rendered)
+                for key, actual in title_surfaces(nodes(rendered)).items():
+                    expected = "Über mich | DJ Training" if path == "/ueber-mich" else build.PAGES[path]["meta"][key]
+                    with self.subTest(path=path, title=key):
+                        self.assertEqual(actual, [expected])
             self.assertIn("Allow: /", (build.OUTPUT / "robots.txt").read_text())
             error = (build.OUTPUT / "404.html").read_text(encoding="utf-8")
             self.assertIn('content="noindex,nofollow"', error)

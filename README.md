@@ -48,21 +48,41 @@ All captured editorial text, prices, terms, testimonials and photographs are pre
 
 **Intentional functional changes:**
 
-- The contact form and its field labels are replaced by mailto/tel links. An email application/service is required. No message is sent by the website.
+- The contact form and its field labels are replaced by mailto/tel links. The contact page also offers a copy-email button when JavaScript is available, with manual copy instructions if clipboard access fails. No message is sent by the website.
 - The live feedback/comments widget becomes a feedback email link. Published testimonials remain in full. No moderation or comment database is bundled; dashboard-only data and live widget comments were not exported.
 - Wix chat is not reproduced.
 - The three Personal Training jump links now target the relevant sections.
 - No maps or social widgets load automatically; external profile/source links remain normal outbound links.
 
-The original page titles and descriptions are deliberately retained, including the About page's current "Book Online" title and existing spelling. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
+The original page titles and descriptions are deliberately retained, with one approved exception: `/ueber-mich` uses `Über mich | DJ Training` for the document, Open Graph and Twitter titles instead of the captured `Book Online`. The original metadata and HTML snapshot remain unchanged as provenance. No marketing, medical claims, pricing, schedules or testimonials have been rewritten. Metadata social preview images now point to the matching locally hosted photos.
 
 ## Verification
 
+GitHub Actions runs the content, preview-server, and copy-email regression tests, a normal
+static preview build, and a JavaScript syntax check on pull requests and pushes
+to `main`. The checks use Python 3.10 (the minimum supported version) and
+Python 3.15 (the current stable version), with Node.js available on the runner.
+To run the same checks locally, install Python 3.10 or later and Node.js, then:
+
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/test_copy_email.js
+python3 build.py
+node --check assets/site.js
 ```
 
-Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text, domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+The JavaScript test requires Node.js. Content checks compare each source block with its corresponding rendered `data-source-id`. They cover complete body text (except the explicitly replaced form heading), footer text, original calls to action, every original photo, metadata, internal links/assets/fragments, sitemap and indexing modes. Original social-preview text (apart from the approved About title), domain-verification tags, favicon/logo and LocalBusiness/WebSite structured data are also retained.
+
+### Outbound link review
+
+The generated site has seven distinct HTTP(S) anchor destinations: the Facebook, Google and Wix privacy policies; the DJ Training Facebook and Instagram profiles; Adobe Stock; and Canva. The twelve `dj-training.com` canonical URLs are metadata, not outbound anchors. The captured source and HTML snapshots remain unchanged. `HREF_OVERRIDES` in `build.py` applies only these four corrections to identified source blocks:
+
+- The Facebook and Wix privacy hrefs lose the trailing period; Google uses its [German privacy policy](https://policies.google.com/privacy?hl=de) over HTTPS. The visible URLs and legal text remain unchanged.
+- The testimonial's Facebook notifications/activity URL becomes the same [public DJ Training page](https://www.facebook.com/DJTrainingFitnessStudioJuratovic/) already used in the footer, without notification or tracking parameters.
+
+On 2026-12-05, browser checks returned 404 for the three original dotted privacy URLs and 200 for the corrected policies. The Facebook page returned 200 and identified the studio; the original notification URL redirected to that page rather than the testimonial. The twelve live canonical routes returned 200. Instagram redirected to login and then returned 429, while Adobe Stock and Canva returned 403 verification challenges; their accessibility beyond those restrictions remains unverified. Such responses alone do not prove a link is broken. Shell requests were blocked by DNS in the checking environment.
+
+The rebuilt social-preview and structured-data image URLs returned 404 on the current live Wix site; those images exist in `public/`, so the live response does not establish their status after deployment.
 
 **Manual visitor tasks:**
 
@@ -92,7 +112,7 @@ The local build includes `noindex,nofollow` and a `robots.txt` blocking crawling
 Also review:
 
 - Whether permissions cover rehosting all licensed images and published testimonials. Original files are included; do not assume public-domain rights.
-- Existing "Book Online" About title, typos and old testimonial references to training schedules. Any copy/SEO correction needs explicit content approval.
+- Existing typos and old testimonial references to training schedules. Any further copy/SEO correction needs explicit content approval.
 - Archive any Wix contacts, submissions or live comments needed by the business; those private records are not part of this public crawl.
 - Keep `www.dj-training.com` as the canonical host unless intentionally changing. Preserve all 12 paths, including `/ernährungscoaching`. Static hosts may normalize a path to a trailing slash; configure permanent redirects/canonical rules once a host is selected. Do not lose the old non-slash entry URLs.
 - Preserve MX, SPF, DKIM, DMARC and verification DNS records. Moving web hosting must not cancel domain registration or email service.
